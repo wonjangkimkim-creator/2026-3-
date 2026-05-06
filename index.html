@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 선생님 평가 대시보드</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f8fafc; --bg2:#f1f5f9; --card:#ffffff; --border:#e2e8f0;
+    --accent1:#2563eb; --accent2:#7c3aed; --accent3:#059669; --danger:#dc2626;
+    --text:#0f172a; --text2:#475569; --text3:#94a3b8;
+    --team1:#2563eb; --team2:#7c3aed;
+    --warm:#92400e; --warm-bg:#fffbeb; --warm-border:#fde68a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+  nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,0.06);padding:0 28px;display:flex;align-items:center;gap:6px;height:54px;}
+  .nav-logo{font-size:17px;font-weight:900;color:var(--accent1);margin-right:12px;letter-spacing:-0.5px;}
+  .nav-tab{padding:6px 16px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all 0.18s;color:var(--text2);font-family:'Noto Sans KR',sans-serif;background:none;}
+  .nav-tab:hover{color:var(--text);border-color:var(--accent1);background:var(--bg2);}
+  .nav-tab.active{background:var(--accent1);color:#fff;font-weight:700;border-color:transparent;}
+
+  .page{display:none;padding:28px;max-width:1200px;margin:0 auto;}
+  .page.active{display:block;}
+
+  .section-title{font-size:21px;font-weight:900;letter-spacing:-0.5px;margin-bottom:3px;}
+  .section-sub{font-size:13px;color:var(--text3);margin-bottom:22px;}
+
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden;transition:transform 0.18s,border-color 0.18s;}
+  .stat-card:hover{transform:translateY(-2px);border-color:var(--accent1);}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:var(--accent-color,var(--accent1));}
+  .stat-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:7px;}
+  .stat-value{font-size:30px;font-weight:900;font-family:'DM Mono',monospace;letter-spacing:-1px;}
+  .stat-change{font-size:11px;margin-top:5px;font-weight:600;}
+  .stat-change.up{color:var(--accent3);}
+
+  .table-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:22px;}
+  .table-header{padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent1);flex-shrink:0;}
+  table{width:100%;border-collapse:collapse;}
+  th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);padding:9px 14px;text-align:left;border-bottom:1px solid var(--border);}
+  td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:#eff6ff;}
+  .rank-num{font-family:'DM Mono',monospace;font-weight:700;font-size:13px;}
+  .rank-1{color:#d97706;} .rank-2{color:#64748b;} .rank-3{color:#b45309;}
+
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;}
+  .badge-team1{background:#dbeafe;color:var(--team1);}
+  .badge-team2{background:#ede9fe;color:var(--team2);}
+
+  .score-bar-wrap{display:flex;align-items:center;gap:7px;}
+  .score-bar{height:6px;border-radius:3px;background:var(--border);flex:1;max-width:100px;}
+  .score-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent1),var(--accent2));}
+
+  .pos{color:var(--accent3);} .neg{color:var(--danger);} .zero{color:var(--text3);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px;}
+  @media(max-width:768px){.grid2{grid-template-columns:1fr;}}
+
+  .team-compare{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px;}
+  @media(max-width:640px){.team-compare{grid-template-columns:1fr;}}
+  .team-block{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .team-block-header{padding:13px 18px;font-size:14px;font-weight:900;border-bottom:1px solid var(--border);}
+  .team-block-header.t1{color:var(--team1);border-top:3px solid var(--team1);}
+  .team-block-header.t2{color:var(--team2);border-top:3px solid var(--team2);}
+  .team-block-body{padding:15px 18px;}
+  .sparkline{display:flex;gap:5px;align-items:flex-end;height:38px;margin-top:8px;}
+  .spark-bar{flex:1;border-radius:3px 3px 0 0;transition:opacity 0.18s;min-height:4px;}
+  .spark-bar:hover{opacity:0.75;}
+
+  .search-wrap{margin-bottom:22px;}
+  .search-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .search-input{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--text);font-size:14px;font-family:'Noto Sans KR',sans-serif;width:200px;transition:border-color 0.18s;}
+  .search-input:focus{outline:none;border-color:var(--accent1);}
+  .search-input::placeholder{color:var(--text3);}
+  .btn{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:none;transition:all 0.18s;font-family:'Noto Sans KR',sans-serif;}
+  .btn-primary{background:var(--accent1);color:#fff;}
+  .btn-primary:hover{background:#1d4ed8;}
+  .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2);}
+  .btn-outline:hover{border-color:var(--accent1);color:var(--accent1);}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;}
+  .chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);color:var(--text2);transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;background:var(--card);}
+  .chip:hover{border-color:var(--accent1);color:var(--accent1);}
+  .chip.active{background:var(--accent1);color:#fff;border-color:transparent;}
+
+  .detail-hero{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:18px;display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;}
+  .teacher-avatar{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex-shrink:0;}
+  .detail-info h2{font-size:20px;font-weight:900;margin-bottom:4px;}
+
+  .rank-badge{display:flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:6px 11px;}
+  .rank-badge-label{font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.4px;}
+  .rank-badge-val{font-size:14px;font-weight:900;}
+
+  .insight-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin-bottom:18px;}
+  .insight-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;}
+  .insight-icon{font-size:18px;margin-bottom:6px;}
+  .insight-label{font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.4px;}
+  .insight-text{font-size:13px;color:var(--text);margin-top:3px;font-weight:500;}
+
+  .monthly-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:18px;}
+  @media(max-width:600px){.monthly-grid{grid-template-columns:1fr;}}
+  .month-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .month-card-header{padding:9px 13px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;}
+  .month-card-body{padding:11px 13px;}
+  .month-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px;}
+  .month-key{color:var(--text2);}
+  .month-val{font-family:'DM Mono',monospace;font-weight:600;font-size:12px;}
+
+  .feedback-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:18px;}
+  .feedback-header{padding:13px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;background:var(--bg2);}
+  .feedback-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));}
+  .feedback-item{padding:15px 18px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);}
+  .feedback-item:last-child{border-bottom:none;}
+  .feedback-month{font-size:13px;font-weight:700;margin-bottom:8px;color:var(--text);}
+  .feedback-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px;}
+  .feedback-key{color:var(--text2);}
+  .feedback-val{font-family:'DM Mono',monospace;font-weight:600;font-size:12px;}
+
+  /* WARM FEEDBACK */
+  .warm-feedback{background:var(--warm-bg);border:1px solid var(--warm-border);border-radius:12px;padding:22px 24px;margin-bottom:18px;}
+  .warm-feedback-title{font-size:14px;font-weight:700;color:var(--warm);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .warm-feedback-body{font-size:14px;line-height:2;color:#44403c;white-space:pre-line;}
+  .warm-loading{color:var(--text3);font-size:13px;display:flex;align-items:center;gap:8px;}
+  .spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent1);border-radius:50%;animation:spin 0.8s linear infinite;flex-shrink:0;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .empty-state{text-align:center;padding:50px 20px;color:var(--text3);}
+  .empty-state .icon{font-size:36px;margin-bottom:10px;}
+  .empty-state p{font-size:14px;}
+
+  .info-banner{border-radius:12px;padding:15px 18px;margin-bottom:20px;}
+  .info-banner-title{font-size:13px;font-weight:700;margin-bottom:6px;}
+  .info-banner-body{font-size:12px;line-height:1.75;}
+</style>
+</head>
+<body>
+
+<nav id="main-nav">
+  <span class="nav-logo">📊 평가</span>
+  <button class="nav-tab active" id="tab-dashboard" onclick="showPage('dashboard')">전체 대시보드</button>
+  <button class="nav-tab" id="tab-teacher" onclick="showPage('teacher')">선생님별 조회</button>
+  <button class="nav-tab" id="tab-team" onclick="showPage('team')">팀별 조회</button>
+</nav>
+
+<!-- ====== DASHBOARD ====== -->
+<div id="page-dashboard" class="page active">
+  <div class="section-title">📊 2026년 전체 평가 현황</div>
+  <div class="section-sub">1월 ~ 3월 누적 데이터 · 선생님 8명 · 2개 팀</div>
+  <div class="stats-grid">
+    <div class="stat-card" style="--accent-color:#2563eb"><div class="stat-label">전체 선생님</div><div class="stat-value">8</div><div class="stat-change up">↑ 2개 팀 운영중</div></div>
+    <div class="stat-card" style="--accent-color:#059669"><div class="stat-label">전체 1위 (3월)</div><div class="stat-value">71</div><div class="stat-change up">🥇 박유경 선생님</div></div>
+    <div class="stat-card" style="--accent-color:#7c3aed"><div class="stat-label">양 팀 변화 합산</div><div class="stat-value">+78</div><div class="stat-change up">↑ 1월→3월</div></div>
+    <div class="stat-card" style="--accent-color:#2563eb"><div class="stat-label">박유경팀 3월</div><div class="stat-value">146</div><div class="stat-change up">↑ +56 (1월 대비)</div></div>
+    <div class="stat-card" style="--accent-color:#7c3aed"><div class="stat-label">강지성팀 3월</div><div class="stat-value">119</div><div class="stat-change up">↑ +22 (1월 대비)</div></div>
+  </div>
+
+  <div class="team-compare">
+    <div class="team-block">
+      <div class="team-block-header t1">🔵 박유경팀 &nbsp;<span style="font-weight:500;font-size:12px;color:var(--text2)">팀 순위 🥇 1위</span></div>
+      <div class="team-block-body">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px">월별 팀 총점</div>
+        <div class="sparkline">
+          <div class="spark-bar" style="height:62%;background:rgba(37,99,235,0.35)" title="1월: 90"></div>
+          <div class="spark-bar" style="height:74%;background:rgba(37,99,235,0.6)" title="2월: 108"></div>
+          <div class="spark-bar" style="height:100%;background:var(--team1)" title="3월: 146"></div>
+        </div>
+        <div style="display:flex;gap:14px;margin-top:10px">
+          <div><div style="font-size:10px;color:var(--text3)">1월</div><div style="font-size:15px;font-weight:900;font-family:'DM Mono',monospace">90</div></div>
+          <div><div style="font-size:10px;color:var(--text3)">2월</div><div style="font-size:15px;font-weight:900;font-family:'DM Mono',monospace">108</div></div>
+          <div><div style="font-size:10px;color:var(--text3)">3월</div><div style="font-size:15px;font-weight:900;font-family:'DM Mono',monospace">146</div></div>
+        </div>
+        <div style="margin-top:8px;font-size:12px;color:var(--accent3);font-weight:700">⬆ +56점 성장</div>
+        <div style="margin-top:4px;font-size:11px;color:var(--text2)">팀 1위: 박유경 (71점) · 팀 최저: 성창훈 (11점)</div>
+      </div>
+    </div>
+    <div class="team-block">
+      <div class="team-block-header t2">🟣 강지성팀 &nbsp;<span style="font-weight:500;font-size:12px;color:var(--text2)">팀 순위 🥈 2위</span></div>
+      <div class="team-block-body">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px">월별 팀 총점</div>
+        <div class="sparkline">
+          <div class="spark-bar" style="height:82%;background:rgba(124,58,237,0.35)" title="1월: 97"></div>
+          <div class="spark-bar" style="height:92%;background:rgba(124,58,237,0.6)" title="2월: 110"></div>
+          <div class="spark-bar" style="height:100%;background:var(--team2)" title="3월: 119"></div>
+        </div>
+        <div style="display:flex;gap:14px;margin-top:10px">
+          <div><div style="font-size:10px;color:var(--text3)">1월</div><div style="font-size:15px;font-weight:900;font-family:'DM Mono',monospace">97</div></div>
+          <div><div style="font-size:10px;color:var(--text3)">2월</div><div style="font-size:15px;font-weight:900;font-family:'DM Mono',monospace">110</div></div>
+          <div><div style="font-size:10px;color:var(--text3)">3월</div><div style="font-size:15px;font-weight:900;font-family:'DM Mono',monospace">119</div></div>
+        </div>
+        <div style="margin-top:8px;font-size:12px;color:var(--accent3);font-weight:700">⬆ +22점 성장</div>
+        <div style="margin-top:4px;font-size:11px;color:var(--text2)">팀 1위: 성민주 (54점) · 팀 최저: 김민재 (5점)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header"><span class="dot"></span> 전체 선생님 순위 (3월 기준 · 클릭하면 상세 조회)</div>
+    <table>
+      <thead><tr><th>전체순위</th><th>이름</th><th>팀</th><th>팀내순위</th><th>1월</th><th>2월</th><th>3월</th><th>변화</th><th>점수</th></tr></thead>
+      <tbody id="ranking-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="table-card" style="margin-bottom:0">
+      <div class="table-header"><span class="dot" style="background:var(--accent3)"></span> 개념나래 상위 (3월)</div>
+      <table>
+        <thead><tr><th>이름</th><th>개념나래</th><th>3월 총점</th><th>전체순위</th></tr></thead>
+        <tbody>
+          <tr><td>박유경</td><td><span class="pos">+25</span></td><td>71</td><td><span class="rank-num rank-1">🥇 1위</span></td></tr>
+          <tr><td>성민주</td><td><span class="pos">+14</span></td><td>54</td><td><span class="rank-num rank-2">🥈 2위</span></td></tr>
+          <tr><td>이정수</td><td><span class="pos">+5</span></td><td>45</td><td><span class="rank-num rank-3">🥉 3위</span></td></tr>
+          <tr><td>이수진</td><td>0</td><td>39</td><td><span class="rank-num" style="color:var(--text2)">🏅 4위</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-card" style="margin-bottom:0">
+      <div class="table-header"><span class="dot" style="background:var(--danger)"></span> 지각 항목 누적</div>
+      <table>
+        <thead><tr><th>이름</th><th>1월</th><th>2월</th><th>3월</th><th>누적</th></tr></thead>
+        <tbody>
+          <tr><td>성창훈</td><td><span class="neg">-12</span></td><td><span class="neg">-8</span></td><td><span class="neg">-11</span></td><td><span class="neg">-31</span></td></tr>
+          <tr><td>김민재</td><td>0</td><td><span class="neg">-2</span></td><td><span class="neg">-4</span></td><td><span class="neg">-6</span></td></tr>
+          <tr><td>정서현</td><td><span class="neg">-1</span></td><td>0</td><td>0</td><td><span class="neg">-1</span></td></tr>
+          <tr><td>강지성</td><td><span class="neg">-1</span></td><td>0</td><td>0</td><td><span class="neg">-1</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ====== TEACHER ====== -->
+<div id="page-teacher" class="page">
+  <div class="section-title">👤 선생님별 상세 조회</div>
+  <div class="section-sub">이름을 입력하거나 아래 버튼으로 선택하세요</div>
+  <div id="teacher-banner" class="info-banner" style="background:#eff6ff;border:1px solid #bfdbfe">
+    <div class="info-banner-title" style="color:#1e40af">🔗 개별 공유 방법</div>
+    <div class="info-banner-body" style="color:#3b82f6">선생님 선택 후 <strong>🔗 링크 복사</strong> 버튼 클릭 → 해당 선생님 화면만 열리는 링크가 복사됩니다. 링크를 받은 선생님은 <strong>본인 화면만</strong> 볼 수 있습니다.</div>
+  </div>
+  <div id="teacher-search-area" class="search-wrap">
+    <div class="search-row">
+      <input type="text" class="search-input" id="teacher-input" placeholder="예) 박유경" oninput="filterChips(this.value)" onkeydown="if(event.key==='Enter')searchTeacher()">
+      <button class="btn btn-primary" onclick="searchTeacher()">조회</button>
+      <button class="btn btn-outline" onclick="clearTeacher()">초기화</button>
+      <button class="btn btn-outline" id="share-btn" onclick="copyShareLink()" style="display:none">🔗 링크 복사</button>
+    </div>
+    <div class="chip-row" style="margin-top:10px" id="teacher-chips"></div>
+  </div>
+  <div id="teacher-result"></div>
+</div>
+
+<!-- ====== TEAM ====== -->
+<div id="page-team" class="page">
+  <div class="section-title">🏅 팀별 상세 조회</div>
+  <div class="section-sub">팀을 선택하면 팀원 전체 현황을 확인할 수 있습니다</div>
+  <div id="team-banner" class="info-banner" style="background:#f5f3ff;border:1px solid #ddd6fe">
+    <div class="info-banner-title" style="color:#5b21b6">🔗 팀별 공유 방법</div>
+    <div class="info-banner-body" style="color:#7c3aed"><strong>🔗 팀 링크 복사</strong> 버튼으로 해당 팀 화면만 열리는 링크를 복사할 수 있습니다. 링크를 받은 분은 해당 팀 화면만 볼 수 있습니다.</div>
+  </div>
+  <div id="team-controls" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+    <div class="chip-row" style="margin-bottom:0">
+      <button class="chip active" id="chip-team1" onclick="showTeam('박유경팀')">🔵 박유경팀</button>
+      <button class="chip" id="chip-team2" onclick="showTeam('강지성팀')">🟣 강지성팀</button>
+    </div>
+    <button class="btn btn-outline" onclick="copyTeamLink()" style="font-size:12px;padding:7px 13px">🔗 팀 링크 복사</button>
+  </div>
+  <div id="team-result"></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const teachers = {
+  '박유경':{team:'박유경팀',color:'#2563eb',months:{
+    '1월':{매출액:8,지각:0,퇴원생:-6,오답노트:0,오답일지:7,데스크:9,원장:4,클린테스트:0,개념나래:0,총점:22},
+    '2월':{매출액:10,지각:0,퇴원생:0,오답노트:3,오답일지:4,데스크:9,원장:5,클린테스트:6,개념나래:0,총점:37},
+    '3월':{매출액:18,지각:0,퇴원생:-4,오답노트:3,오답일지:7,데스크:9,원장:9,클린테스트:4,개념나래:25,총점:71},
+  }},
+  '정서현':{team:'박유경팀',color:'#2563eb',months:{
+    '1월':{매출액:18,지각:-1,퇴원생:-2,오답노트:0,오답일지:2,데스크:8,원장:9,클린테스트:0,개념나래:0,총점:34},
+    '2월':{매출액:18,지각:0,퇴원생:-1,오답노트:0,오답일지:3,데스크:7,원장:9,클린테스트:0,개념나래:0,총점:36},
+    '3월':{매출액:12,지각:0,퇴원생:-7,오답노트:0,오답일지:0,데스크:7,원장:5,클린테스트:4,개념나래:4,총점:25},
+  }},
+  '성창훈':{team:'박유경팀',color:'#2563eb',months:{
+    '1월':{매출액:12,지각:-12,퇴원생:-6,오답노트:0,오답일지:3,데스크:4,원장:1,클린테스트:0,개념나래:0,총점:2},
+    '2월':{매출액:4,지각:-8,퇴원생:0,오답노트:1,오답일지:1,데스크:2,원장:1,클린테스트:0,개념나래:0,총점:1},
+    '3월':{매출액:6,지각:-11,퇴원생:-4,오답노트:5,오답일지:8,데스크:3,원장:1,클린테스트:0,개념나래:3,총점:11},
+  }},
+  '이수진':{team:'박유경팀',color:'#2563eb',months:{
+    '1월':{매출액:10,지각:-1,퇴원생:-3,오답노트:3,오답일지:12,데스크:3,원장:6,클린테스트:2,개념나래:0,총점:32},
+    '2월':{매출액:14,지각:0,퇴원생:-2,오답노트:1,오답일지:6,데스크:5,원장:8,클린테스트:2,개념나래:0,총점:34},
+    '3월':{매출액:16,지각:0,퇴원생:-4,오답노트:3,오답일지:8,데스크:6,원장:8,클린테스트:2,개념나래:0,총점:39},
+  }},
+  '강지성':{team:'강지성팀',color:'#7c3aed',months:{
+    '1월':{매출액:2,지각:-1,퇴원생:-3,오답노트:5,오답일지:1,데스크:6,원장:3,클린테스트:0,개념나래:0,총점:13},
+    '2월':{매출액:12,지각:0,퇴원생:0,오답노트:3,오답일지:0,데스크:4,원장:7,클린테스트:0,개념나래:0,총점:26},
+    '3월':{매출액:8,지각:0,퇴원생:-4,오답노트:1,오답일지:2,데스크:4,원장:4,클린테스트:0,개념나래:0,총점:15},
+  }},
+  '성민주':{team:'강지성팀',color:'#7c3aed',months:{
+    '1월':{매출액:16,지각:0,퇴원생:-5,오답노트:3,오답일지:9,데스크:7,원장:8,클린테스트:8,개념나래:0,총점:46},
+    '2월':{매출액:16,지각:0,퇴원생:-6,오답노트:5,오답일지:8,데스크:8,원장:6,클린테스트:6,개념나래:0,총점:43},
+    '3월':{매출액:10,지각:0,퇴원생:-4,오답노트:1,오답일지:15,데스크:8,원장:6,클린테스트:4,개념나래:14,총점:54},
+  }},
+  '김민재':{team:'강지성팀',color:'#7c3aed',months:{
+    '1월':{매출액:6,지각:0,퇴원생:-2,오답노트:0,오답일지:4,데스크:2,원장:5,클린테스트:0,개념나래:0,총점:15},
+    '2월':{매출액:2,지각:-2,퇴원생:-2,오답노트:1,오답일지:4,데스크:3,원장:3,클린테스트:0,개념나래:0,총점:9},
+    '3월':{매출액:4,지각:-4,퇴원생:-3,오답노트:0,오답일지:3,데스크:2,원장:3,클린테스트:0,개념나래:0,총점:5},
+  }},
+  '이정수':{team:'강지성팀',color:'#7c3aed',months:{
+    '1월':{매출액:14,지각:0,퇴원생:-6,오답노트:0,오답일지:3,데스크:5,원장:7,클린테스트:0,개념나래:0,총점:23},
+    '2월':{매출액:8,지각:0,퇴원생:-1,오답노트:0,오답일지:7,데스크:6,원장:4,클린테스트:8,개념나래:0,총점:32},
+    '3월':{매출액:14,지각:0,퇴원생:-2,오답노트:0,오답일지:7,데스크:5,원장:8,클린테스트:8,개념나래:5,총점:45},
+  }},
+};
+
+const teamData = {
+  '박유경팀':{members:['박유경','정서현','성창훈','이수진'],totals:{'1월':90,'2월':108,'3월':146},change:56,color:'#2563eb'},
+  '강지성팀':{members:['강지성','성민주','김민재','이정수'],totals:{'1월':97,'2월':110,'3월':119},change:22,color:'#7c3aed'},
+};
+
+const itemInfo = {
+  매출액:  {icon:'💰',desc:'매출 실적 기여도',tip:'매출 기여는 학원 운영의 핵심 지표입니다.'},
+  지각:    {icon:'⏰',desc:'지각 감점 항목',tip:'지각은 감점 처리됩니다. 출근 시간을 꼭 지켜주세요.'},
+  퇴원생:  {icon:'🚪',desc:'퇴원생 발생 감점',tip:'학생과의 꾸준한 소통으로 퇴원을 예방해주세요.'},
+  오답노트:{icon:'📝',desc:'오답노트 관리 점수',tip:'오답노트를 꾸준히 체크하면 점수가 오릅니다.'},
+  오답일지:{icon:'📋',desc:'오답일지 작성 점수',tip:'오답일지 작성은 학생 성적 향상에 직결됩니다.'},
+  데스크:  {icon:'🖥️',desc:'데스크 업무 점수',tip:'데스크 업무 성실함이 학원 분위기를 만듭니다.'},
+  원장:    {icon:'👑',desc:'원장 평가 점수',tip:'원장님의 종합 정성 평가 항목입니다.'},
+  클린테스트:{icon:'✅',desc:'클린테스트 통과 점수',tip:'클린테스트 통과는 수업 완성도의 증거입니다.'},
+  개념나래:{icon:'📚',desc:'개념나래 수업 점수',tip:'개념나래 완성도를 높이면 큰 점수를 획득합니다.'},
+};
+
+// ==================== RANK HELPERS ====================
+function getAllRanked() {
+  return Object.entries(teachers)
+    .map(([n,d])=>({name:n,score:d.months['3월'].총점}))
+    .sort((a,b)=>b.score-a.score);
+}
+function getGlobalRank(name){ return getAllRanked().findIndex(x=>x.name===name)+1; }
+function getTeamRank(name){
+  const team=teachers[name].team;
+  return Object.entries(teachers)
+    .filter(([n,d])=>d.team===team)
+    .map(([n,d])=>({name:n,score:d.months['3월'].총점}))
+    .sort((a,b)=>b.score-a.score)
+    .findIndex(x=>x.name===name)+1;
+}
+function rEmoji(r){return r===1?'🥇':r===2?'🥈':r===3?'🥉':'🏅';}
+function rColor(r){return r===1?'#d97706':r===2?'#64748b':r===3?'#b45309':'var(--text2)';}
+
+// ==================== WARM FEEDBACK ====================
+const warmFeedbacks = {
+  '박유경': `박유경 선생님, 1월부터 3월까지의 여정을 함께 돌아보니 정말 눈부신 성장이 느껴집니다. 1월 22점에서 3월 71점으로, 무려 49점이나 상승하셨습니다. 전체 8명 중 당당히 1위를 차지하신 것은 결코 우연이 아닙니다. 매월 포기하지 않고 꾸준히 노력하신 결과입니다.
+
+특히 3월에 개념나래 항목에서 25점이라는 놀라운 점수를 기록하신 것이 인상적입니다. 수업 준비와 콘텐츠 완성도에 얼마나 많은 공을 들이셨는지 그 숫자에서 고스란히 전해집니다. 데스크 업무와 원장 평가에서도 꾸준히 높은 점수를 유지해 주셔서, 학원 전체 분위기를 밝게 이끌어 주고 계십니다.
+
+퇴원생 관리 부분은 앞으로 함께 더 신경 써 나가면 좋겠습니다. 선생님의 따뜻한 성품이라면 학생들과의 관계도 더욱 단단하게 만들어 가실 수 있을 거라 믿습니다. 지금처럼 열정을 이어가시면 4월은 더욱 빛나는 달이 될 것입니다. 선생님, 정말 수고 많으셨고 앞으로도 함께 성장해 나갑시다!`,
+
+  '정서현': `정서현 선생님, 1월부터 꾸준히 30점대를 유지하며 팀의 든든한 버팀목이 되어 주셔서 감사합니다. 1월 34점, 2월 36점으로 안정적인 흐름을 이어오셨고, 전체 순위에서도 중상위권을 지켜오신 것은 선생님의 성실함과 책임감 덕분입니다.
+
+원장 평가 항목에서 꾸준히 높은 점수를 받아오신 것이 특히 인상 깊습니다. 학원 생활 전반에서 모범적인 태도를 보여주고 계신다는 방증이라 생각합니다. 매출 항목에서도 1월부터 적극적으로 기여해 주셔서 팀 성과에 큰 힘이 되었습니다.
+
+3월에 퇴원생 항목이 다소 아쉬웠는데, 이 부분은 학생 한 명 한 명에게 조금 더 세심한 관심을 기울이는 것만으로도 충분히 개선될 거라 믿습니다. 선생님의 따뜻한 마음이 학생들에게 더 잘 전달될 수 있도록 함께 방법을 찾아봐요. 앞으로도 지금처럼 묵묵히 빛나주세요!`,
+
+  '성창훈': `성창훈 선생님, 쉽지 않은 시간을 보내고 계신다는 것을 잘 알고 있습니다. 그럼에도 3월에 오답노트와 오답일지 항목에서 의미 있는 점수 변화가 있었고, 개념나래에서도 3점을 기록하며 조금씩 앞으로 나아가고 계심이 느껴져 마음이 따뜻해집니다.
+
+지각 부분이 계속 부담으로 작용하고 있는데, 이 한 가지만 개선되어도 선생님의 총점은 크게 달라질 것입니다. 출근 시간 관리가 쉽지 않으실 수 있다는 걸 압니다. 혹시 어려운 사정이 있으시다면 편하게 말씀해 주세요. 함께 해결 방법을 찾겠습니다.
+
+선생님 안에 분명히 빛나는 가능성이 있습니다. 지금 순위보다 중요한 것은 오늘보다 나은 내일을 만들어가는 의지입니다. 4월에는 지각 0건에 도전해 보시는 건 어떨까요? 작은 변화 하나가 큰 전환점이 될 수 있습니다. 응원하겠습니다!`,
+
+  '이수진': `이수진 선생님, 1월 32점을 시작으로 3월 39점까지 꾸준하고 안정적으로 성장해 오셨습니다. 전체 4위라는 결과가 선생님의 꾸준함을 잘 보여주고 있습니다. 흔들리지 않고 성실하게 자리를 지켜주시는 모습이 팀 전체에 좋은 영향을 주고 있습니다.
+
+특히 오답일지 항목에서 1월부터 꾸준히 높은 점수를 유지해 오신 것이 인상적입니다. 학생들의 오류를 꼼꼼히 기록하고 관리하는 습관이 몸에 배어 계신 것 같아 정말 든든합니다. 원장 평가와 데스크 업무에서도 안정적인 점수를 이어오셔서 학원 운영에 큰 힘이 되고 있습니다.
+
+개념나래 항목에서 아직 점수가 없으신데, 여기에 도전해 보시면 선생님의 총점이 한 단계 더 높아질 수 있습니다. 선생님의 성실함이라면 분명히 잘 해내실 수 있을 거라 믿어요. 지금의 페이스를 유지하면서 4월에도 함께 달려봅시다!`,
+
+  '강지성': `강지성 선생님, 팀을 이끄는 리더로서 정말 고생 많으십니다. 2월에 26점으로 좋은 흐름을 만들어 가셨고, 오답노트 항목에서 꾸준히 적극적인 모습을 보여주셔서 학생 관리에 얼마나 신경 쓰고 계신지 느껴집니다. 원장 평가에서도 지속적으로 좋은 점수를 받고 계셔서 든든합니다.
+
+3월에 퇴원생 항목이 다소 아쉬웠습니다. 학생들과의 개별 소통을 조금 더 늘려보시는 것이 도움이 될 것 같습니다. 선생님이 팀원들에게 모범을 보여주시면 팀 전체 분위기도 자연스럽게 좋아질 거라 생각합니다.
+
+리더의 자리는 늘 쉽지 않지만, 선생님이 계시기에 강지성팀이 든든합니다. 4월에는 매출과 개념나래 항목에도 집중해 보시면 큰 도약이 있을 것 같습니다. 선생님의 노력이 팀원들에게도 좋은 자극이 되고 있습니다. 함께 더 좋은 결과를 만들어 나갑시다!`,
+
+  '성민주': `성민주 선생님, 강지성팀의 확실한 에이스로서 1월부터 3월까지 줄곧 팀을 이끌어 주셔서 정말 감사합니다. 1월 46점, 2월 43점, 3월 54점으로 전체 2위를 기록하셨습니다. 꾸준한 상위권 유지가 얼마나 어려운 일인지 잘 알기에 더욱 대단하게 느껴집니다.
+
+3월의 오답일지 15점과 개념나래 14점은 정말 인상적인 성과입니다. 수업 준비와 학생 관리에 얼마나 철저하게 임하고 계신지 숫자가 증명하고 있습니다. 클린테스트에서도 꾸준히 높은 점수를 기록하셔서 수업 품질에 대한 자부심이 느껴집니다.
+
+퇴원생 항목에서 매월 감점이 있는 부분이 조금 아쉽습니다. 선생님의 수업 실력을 믿고 다니는 학생들이 끝까지 함께할 수 있도록 개별 관심을 조금 더 기울여 주시면 더욱 완벽한 결과가 나올 것 같습니다. 1위를 향한 선생님의 도전을 온 마음으로 응원합니다!`,
+
+  '김민재': `김민재 선생님, 지금 이 순간이 쉽지 않다는 것을 알고 있습니다. 그럼에도 매달 자리를 지키며 학생들을 위해 힘써주시는 모습에 진심으로 감사드립니다. 오답일지와 원장 평가에서 꾸준히 점수를 쌓아오고 계신 것은 선생님의 기본기가 탄탄하다는 것을 보여줍니다.
+
+지각과 퇴원생 항목에서 감점이 이어지고 있는 부분이 총점에 영향을 주고 있습니다. 이 두 가지만 잡아도 선생님의 점수는 크게 달라질 수 있습니다. 혹시 어려운 점이나 개선에 도움이 필요하신 부분이 있다면 언제든 편하게 말씀해 주세요. 함께 해결 방법을 찾겠습니다.
+
+선생님의 가능성을 포기하지 않겠습니다. 4월에는 지각을 줄이고 학생 한 명에게 조금 더 따뜻하게 다가가는 것부터 시작해 보시는 건 어떨까요? 작은 변화가 분명히 큰 차이를 만들어 냅니다. 선생님의 성장을 끝까지 응원하겠습니다!`,
+
+  '이정수': `이정수 선생님, 1월 23점에서 3월 45점으로 22점이나 성장하셨습니다. 이 상승폭은 전체 선생님 중에서도 정말 눈에 띄는 수치입니다. 전체 3위라는 결과가 선생님의 노력이 얼마나 빛을 발하고 있는지 잘 보여주고 있습니다.
+
+3월에 클린테스트 8점과 개념나래 5점, 그리고 오답일지에서도 꾸준한 점수를 기록하셨습니다. 다양한 항목에서 고르게 점수를 쌓아가고 있다는 것은 수업 전반의 완성도가 높아지고 있다는 증거입니다. 원장 평가에서도 8점을 받으셔서 학원 생활 전반에서 성실함이 인정받고 있습니다.
+
+퇴원생 항목에서 약간의 감점이 있었지만, 이 속도라면 곧 해결하실 수 있을 거라 믿습니다. 매달 이렇게 성장해 오신 것처럼 4월에도 분명히 더 좋은 모습을 보여주실 거라 기대합니다. 정말 잘하고 계십니다. 이 기세를 계속 이어가주세요!`,
+};
+
+function generateWarmFeedback(name, el) {
+  const feedback = warmFeedbacks[name];
+  if (feedback) {
+    // 자연스럽게 타이핑 효과로 표시
+    el.innerHTML = '';
+    const lines = feedback.split('\n\n');
+    let html = lines.map(line => '<p style="margin-bottom:12px">'+line+'</p>').join('');
+    el.innerHTML = html;
+  } else {
+    el.innerHTML = '피드백 내용을 불러올 수 없습니다.';
+  }
+}
+
+// ==================== STATE ====================
+let currentTeacher='';
+let currentTeamView='박유경팀';
+let isLocked=false;
+let lockedPage='';
+
+// ==================== INIT ====================
+function init(){
+  buildRanking();
+  buildChips();
+  showTeamNoHistory('박유경팀');
+}
+
+// ==================== RANKING TABLE ====================
+function buildRanking(){
+  const maxScore=71;
+  const sorted=getAllRanked();
+  const tbody=document.getElementById('ranking-tbody');
+  tbody.innerHTML=sorted.map((item,i)=>{
+    const t=teachers[item.name];
+    const m1=t.months['1월'].총점,m2=t.months['2월'].총점,m3=t.months['3월'].총점;
+    const chg=m3-m1;
+    const r=i+1;
+    const tR=getTeamRank(item.name);
+    const tbadge=t.team==='박유경팀'?'badge-team1':'badge-team2';
+    const chgHTML=chg>=0?'<span class="pos">+'+chg+'</span>':'<span class="neg">'+chg+'</span>';
+    const pct=(m3/maxScore*100).toFixed(0);
+    return '<tr onclick="quickView(\''+item.name+'\')" style="cursor:pointer">'
+      +'<td><span class="rank-num '+(r<=3?'rank-'+r:'')+'" style="color:'+rColor(r)+'">'+rEmoji(r)+' '+r+'위</span></td>'
+      +'<td><strong>'+item.name+'</strong></td>'
+      +'<td><span class="badge '+tbadge+'">'+t.team+'</span></td>'
+      +'<td style="font-size:12px;color:'+rColor(tR)+'">'+rEmoji(tR)+' '+tR+'위</td>'
+      +'<td style="font-family:\'DM Mono\',monospace">'+m1+'</td>'
+      +'<td style="font-family:\'DM Mono\',monospace">'+m2+'</td>'
+      +'<td style="font-family:\'DM Mono\',monospace;font-weight:700">'+m3+'</td>'
+      +'<td>'+chgHTML+'</td>'
+      +'<td><div class="score-bar-wrap"><div class="score-bar"><div class="score-bar-fill" style="width:'+pct+'%"></div></div><span style="font-size:10px;color:var(--text3);font-family:\'DM Mono\',monospace">'+pct+'%</span></div></td>'
+      +'</tr>';
+  }).join('');
+}
+
+// ==================== CHIPS ====================
+function buildChips(){
+  const wrap=document.getElementById('teacher-chips');
+  wrap.innerHTML=Object.keys(teachers).map(name=>{
+    const t=teachers[name];
+    const bc=t.team==='박유경팀'?'rgba(37,99,235,0.3)':'rgba(124,58,237,0.3)';
+    return '<button class="chip" onclick="selectChip(\''+name+'\')" id="chip-'+name+'" style="border-color:'+bc+'">'+name+'</button>';
+  }).join('');
+}
+
+function filterChips(val){
+  Object.keys(teachers).forEach(name=>{
+    const c=document.getElementById('chip-'+name);
+    if(c) c.style.display=(!val||name.includes(val))?'':'none';
+  });
+}
+
+function selectChip(name){
+  currentTeacher=name;
+  const inp=document.getElementById('teacher-input');
+  if(inp) inp.value=name;
+  document.querySelectorAll('#teacher-chips .chip').forEach(c=>c.classList.remove('active'));
+  const chip=document.getElementById('chip-'+name);
+  if(chip) chip.classList.add('active');
+  const sb=document.getElementById('share-btn');
+  if(sb) sb.style.display='';
+  history.replaceState(null,'','#teacher='+encodeURIComponent(name));
+  renderTeacher(name);
+}
+
+function searchTeacher(){
+  const val=document.getElementById('teacher-input').value.trim();
+  if(!val) return;
+  const found=Object.keys(teachers).find(n=>n===val||n.includes(val));
+  if(found){ selectChip(found); }
+  else { document.getElementById('teacher-result').innerHTML='<div class="empty-state"><div class="icon">🔍</div><p>\''+val+'\' 선생님을 찾을 수 없습니다.</p></div>'; }
+}
+
+function clearTeacher(){
+  const inp=document.getElementById('teacher-input');
+  if(inp) inp.value='';
+  document.getElementById('teacher-result').innerHTML='';
+  document.querySelectorAll('#teacher-chips .chip').forEach(c=>c.classList.remove('active'));
+  const sb=document.getElementById('share-btn');
+  if(sb) sb.style.display='none';
+  currentTeacher='';
+}
+
+function quickView(name){
+  if(isLocked) return;
+  showPage('teacher');
+  setTimeout(()=>selectChip(name),60);
+}
+
+// ==================== RENDER TEACHER ====================
+function renderTeacher(name){
+  const t=teachers[name];
+  if(!t) return;
+  const isTeam1=t.team==='박유경팀';
+  const tc=t.color;
+  const months=['1월','2월','3월'];
+  const scores=months.map(m=>t.months[m].총점);
+  const change=scores[2]-scores[0];
+  const changeStr=(change>=0?'+':'')+change;
+  const gR=getGlobalRank(name);
+  const tR=getTeamRank(name);
+  const teamSize=teamData[t.team].members.length;
+  const avatarBg=isTeam1?'#dbeafe':'#ede9fe';
+  const badgeClass=isTeam1?'badge-team1':'badge-team2';
+  const m3=t.months['3월'];
+
+  const strengths=Object.entries(m3).filter(([k,v])=>k!=='총점'&&v>5).sort((a,b)=>b[1]-a[1]).slice(0,2);
+  const weaknesses=Object.entries(m3).filter(([k,v])=>k!=='총점'&&v<0).sort((a,b)=>a[1]-b[1]).slice(0,2);
+
+  // monthly cards
+  let mHTML='<div class="monthly-grid">';
+  months.forEach(m=>{
+    const d=t.months[m];
+    const items=Object.entries(d).filter(([k])=>k!=='총점');
+    // 월별 순위 계산
+    const monthRank=Object.entries(teachers).map(([n,td])=>({name:n,score:td.months[m].총점})).sort((a,b)=>b.score-a.score).findIndex(x=>x.name===name)+1;
+    mHTML+='<div class="month-card"><div class="month-card-header"><span>'+m+' <span style="font-size:10px;color:'+rColor(monthRank)+'">'+rEmoji(monthRank)+' '+monthRank+'위</span></span><span style="font-family:\'DM Mono\',monospace;font-weight:900;color:'+tc+'">'+d.총점+'점</span></div><div class="month-card-body">';
+    items.forEach(([key,val])=>{
+      const info=itemInfo[key]||{};
+      const cls=val>0?'pos':val<0?'neg':'zero';
+      const pfx=val>0?'+':'';
+      mHTML+='<div class="month-row"><span class="month-key">'+( info.icon||'')+' '+key+'</span><span class="month-val '+cls+'">'+pfx+val+'</span></div>';
+    });
+    mHTML+='</div></div>';
+  });
+  mHTML+='</div>';
+
+  // feedback grid
+  let fHTML='<div class="feedback-card"><div class="feedback-header">📊 항목별 월별 피드백</div><div class="feedback-grid">';
+  Object.entries(itemInfo).forEach(([key,info])=>{
+    const vals=months.map(m=>t.months[m][key]);
+    const trend=vals[2]-vals[0];
+    const tC=trend>0?'color:var(--accent3)':trend<0?'color:var(--danger)':'color:var(--text3)';
+    const tI=trend>0?'📈 향상':trend<0?'📉 하락':'➡️ 유지';
+    let rows='';
+    months.forEach((m,i)=>{
+      const v=vals[i];
+      const cls=v>0?'pos':v<0?'neg':'zero';
+      const pfx=v>0?'+':'';
+      rows+='<div class="feedback-row"><span class="feedback-key">'+m+'</span><span class="feedback-val '+cls+'">'+pfx+v+'</span></div>';
+    });
+    fHTML+='<div class="feedback-item"><div class="feedback-month">'+info.icon+' '+key+'</div><div style="font-size:11px;color:var(--text3);margin-bottom:7px">'+info.desc+'</div>'+rows+'<div style="margin-top:7px;padding-top:7px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)">'+info.tip+'</div><div style="margin-top:3px;font-size:11px;font-weight:700;'+tC+'">'+tI+' ('+(trend>0?'+':'')+trend+')</div></div>';
+  });
+  fHTML+='</div></div>';
+
+  document.getElementById('teacher-result').innerHTML=
+    '<div class="detail-hero">'
+    +'<div class="teacher-avatar" style="background:'+avatarBg+';color:'+tc+'">'+name[0]+'</div>'
+    +'<div class="detail-info" style="flex:1">'
+    +'<h2>'+name+' 선생님</h2>'
+    +'<p style="margin-bottom:10px"><span class="badge '+badgeClass+'">'+t.team+'</span> &nbsp; 2026년 1~3월 평가 결과</p>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+    +'<div class="rank-badge"><span style="font-size:18px">'+rEmoji(gR)+'</span><div><div class="rank-badge-label">전체 순위 (3월)</div><div class="rank-badge-val" style="color:'+rColor(gR)+'">'+gR+'위 <span style="font-size:11px;font-weight:400;color:var(--text3)">/ 8명</span></div></div></div>'
+    +'<div class="rank-badge"><span style="font-size:18px">'+rEmoji(tR)+'</span><div><div class="rank-badge-label">팀 내 순위 (3월)</div><div class="rank-badge-val" style="color:'+tc+'">'+tR+'위 <span style="font-size:11px;font-weight:400;color:var(--text3)">/ '+teamSize+'명</span></div></div></div>'
+    +'<div class="rank-badge"><span style="font-size:18px">'+(change>=0?'📈':'📉')+'</span><div><div class="rank-badge-label">1월→3월 변화</div><div class="rank-badge-val" style="color:'+(change>=0?'var(--accent3)':'var(--danger)')+'">'+changeStr+'점</div></div></div>'
+    +'</div></div>'
+    +'<div style="text-align:right;flex-shrink:0"><div style="font-size:10px;color:var(--text3)">3월 총점</div><div style="font-size:38px;font-weight:900;font-family:\'DM Mono\',monospace;color:'+tc+';letter-spacing:-2px">'+scores[2]+'</div><div style="font-size:10px;color:var(--text3)">1월 '+scores[0]+' · 2월 '+scores[1]+'</div></div>'
+    +'</div>'
+    // insight cards
+    +'<div class="insight-cards">'
+    +'<div class="insight-card"><div class="insight-icon">⭐</div><div class="insight-label">3월 강점 항목</div><div class="insight-text">'+(strengths.length?strengths.map(([k,v])=>k+' (+'+v+')').join(', '):'해당 없음')+'</div></div>'
+    +'<div class="insight-card"><div class="insight-icon">🎯</div><div class="insight-label">개선 필요 항목</div><div class="insight-text" style="color:var(--danger)">'+(weaknesses.length?weaknesses.map(([k,v])=>k+' ('+v+')').join(', '):'없음 👍')+'</div></div>'
+    +'<div class="insight-card"><div class="insight-icon">🏆</div><div class="insight-label">전체 순위 (3월)</div><div class="insight-text" style="font-size:16px;font-weight:900;color:'+rColor(gR)+'">'+rEmoji(gR)+' '+gR+'위 / 8명</div></div>'
+    +'<div class="insight-card"><div class="insight-icon">👥</div><div class="insight-label">팀 내 순위 (3월)</div><div class="insight-text" style="font-size:16px;font-weight:900;color:'+tc+'">'+rEmoji(tR)+' '+tR+'위 / '+teamSize+'명</div></div>'
+    +'</div>'
+    // warm feedback
+    +'<div class="warm-feedback">'
+    +'<div class="warm-feedback-title"><span>💌</span> '+name+' 선생님께 드리는 평가 피드백</div>'
+    +'<div class="warm-feedback-body" id="warm-body-'+name+'"></div>'
+    +'</div>'
+    +'<div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text2)">📅 월별 상세 점수 (각 월 순위 포함)</div>'
+    +mHTML
+    +fHTML;
+
+  // 비동기 피드백 생성
+  generateWarmFeedback(name, document.getElementById('warm-body-'+name));
+}
+
+// ==================== TEAM PAGE ====================
+function showTeamNoHistory(teamName){
+  // 해시 변경 없이 팀 렌더링만 (init 전용)
+  currentTeamView=teamName;
+  _renderTeam(teamName);
+}
+
+function showTeam(teamName){
+  currentTeamView=teamName;
+  history.replaceState(null,'','#team='+encodeURIComponent(teamName));
+  _renderTeam(teamName);
+}
+
+function _renderTeam(teamName){
+  const c1=document.getElementById('chip-team1');
+  const c2=document.getElementById('chip-team2');
+  if(c1) c1.classList.toggle('active',teamName==='박유경팀');
+  if(c2) c2.classList.toggle('active',teamName==='강지성팀');
+
+  const td=teamData[teamName];
+  const members=td.members;
+  const months=['1월','2월','3월'];
+  const teamColor=td.color;
+  const isTeam1=teamName==='박유경팀';
+
+  // 팀 순위
+  const teamRanked=Object.entries(teamData).map(([tn,d])=>({name:tn,score:d.totals['3월']})).sort((a,b)=>b.score-a.score);
+  const thisTeamRank=teamRanked.findIndex(x=>x.name===teamName)+1;
+
+  let statsHTML='<div class="stats-grid">'
+    +'<div class="stat-card" style="--accent-color:'+teamColor+'"><div class="stat-label">팀 순위</div><div class="stat-value" style="color:'+rColor(thisTeamRank)+'">'+rEmoji(thisTeamRank)+'</div><div class="stat-change">'+thisTeamRank+'위 / 2팀</div></div>'
+    +'<div class="stat-card" style="--accent-color:'+teamColor+'"><div class="stat-label">1월 팀 총점</div><div class="stat-value">'+td.totals['1월']+'</div></div>'
+    +'<div class="stat-card" style="--accent-color:'+teamColor+'"><div class="stat-label">2월 팀 총점</div><div class="stat-value">'+td.totals['2월']+'</div></div>'
+    +'<div class="stat-card" style="--accent-color:'+teamColor+'"><div class="stat-label">3월 팀 총점</div><div class="stat-value">'+td.totals['3월']+'</div></div>'
+    +'<div class="stat-card" style="--accent-color:var(--accent3)"><div class="stat-label">1→3월 변화</div><div class="stat-value" style="color:var(--accent3)">+'+td.change+'</div></div>'
+    +'</div>';
+
+  const membersSorted=[...members].sort((a,b)=>teachers[b].months['3월'].총점-teachers[a].months['3월'].총점);
+
+  let tableHTML='<div class="table-card"><div class="table-header"><span class="dot" style="background:'+teamColor+'"></span>'+teamName+' 팀원 순위 (3월 기준)</div><table><thead><tr><th>팀내순위</th><th>전체순위</th><th>이름</th><th>1월</th><th>2월</th><th>3월</th><th>변화</th><th>추세</th></tr></thead><tbody>';
+  membersSorted.forEach((name,idx)=>{
+    const t=teachers[name];
+    const m1=t.months['1월'].총점,m2=t.months['2월'].총점,m3=t.months['3월'].총점;
+    const chg=m3-m1;
+    const gR=getGlobalRank(name);
+    const tR=idx+1;
+    const chgHTML=chg>=0?'<span class="pos">+'+chg+'</span>':'<span class="neg">'+chg+'</span>';
+    const trend=m3>m1?'📈':m3<m1?'📉':'➡️';
+    const clickable=isLocked?'':'onclick="quickView(\''+name+'\')" style="cursor:pointer"';
+    tableHTML+='<tr '+clickable+'>'
+      +'<td><span class="rank-num '+(tR<=3?'rank-'+tR:'')+'" style="color:'+rColor(tR)+'">'+rEmoji(tR)+' '+tR+'위</span></td>'
+      +'<td><span style="font-size:12px;color:'+rColor(gR)+'">'+rEmoji(gR)+' '+gR+'위</span></td>'
+      +'<td><strong>'+name+'</strong></td>'
+      +'<td style="font-family:\'DM Mono\',monospace">'+m1+'</td>'
+      +'<td style="font-family:\'DM Mono\',monospace">'+m2+'</td>'
+      +'<td style="font-family:\'DM Mono\',monospace;font-weight:700;color:'+teamColor+'">'+m3+'</td>'
+      +'<td>'+chgHTML+'</td>'
+      +'<td style="font-size:15px">'+trend+'</td>'
+      +'</tr>';
+  });
+  tableHTML+='</tbody></table></div>';
+
+  const catKeys=['매출액','지각','퇴원생','오답노트','오답일지','데스크','원장','클린테스트','개념나래'];
+  let catHTML='<div class="table-card"><div class="table-header"><span class="dot" style="background:'+teamColor+'"></span>항목별 팀 합산</div><table><thead><tr><th>항목</th><th>1월</th><th>2월</th><th>3월</th><th>변화</th></tr></thead><tbody>';
+  catKeys.forEach(key=>{
+    const info=itemInfo[key]||{};
+    const v1=members.reduce((s,n)=>s+teachers[n].months['1월'][key],0);
+    const v2=members.reduce((s,n)=>s+teachers[n].months['2월'][key],0);
+    const v3=members.reduce((s,n)=>s+teachers[n].months['3월'][key],0);
+    const chg=v3-v1;
+    const chgHTML=chg>=0?'<span class="pos">+'+chg+'</span>':'<span class="neg">'+chg+'</span>';
+    catHTML+='<tr><td>'+(info.icon||'')+' '+key+'</td><td style="font-family:\'DM Mono\',monospace">'+v1+'</td><td style="font-family:\'DM Mono\',monospace">'+v2+'</td><td style="font-family:\'DM Mono\',monospace;font-weight:700">'+v3+'</td><td>'+chgHTML+'</td></tr>';
+  });
+  catHTML+='</tbody></table></div>';
+
+  let cardHTML='<div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text2)">👤 팀원 개별 카드'+(isLocked?'':' (클릭하면 상세 조회)')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">';
+  membersSorted.forEach((name,idx)=>{
+    const t=teachers[name];
+    const sc=['1월','2월','3월'].map(m=>t.months[m].총점);
+    const change=sc[2]-sc[0];
+    const maxS=Math.max(...sc,1);
+    const gR=getGlobalRank(name);
+    const tR=idx+1;
+    const hdStyle=isTeam1?'color:var(--team1);border-top:3px solid var(--team1)':'color:var(--team2);border-top:3px solid var(--team2)';
+    const chgColor=change>=0?'var(--accent3)':'var(--danger)';
+    const chgDisp=(change>=0?'+':'')+change;
+    const barRGB=isTeam1?'37,99,235':'124,58,237';
+    const hover=isLocked?'':'onmouseover="this.style.transform=\'translateY(-3px)\'" onmouseout="this.style.transform=\'\'"';
+    const click=isLocked?'':'onclick="quickView(\''+name+'\')" style="cursor:pointer"';
+    cardHTML+='<div class="team-block" '+click+' '+hover+' style="transition:transform 0.18s">'
+      +'<div class="team-block-header" style="'+hdStyle+';display:flex;align-items:center;gap:9px">'
+      +'<div style="width:34px;height:34px;border-radius:50%;background:'+(isTeam1?'#dbeafe':'#ede9fe')+';display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px">'+name[0]+'</div>'
+      +'<div style="flex:1"><div style="font-size:14px">'+name+'</div>'
+      +'<div style="font-size:10px;color:var(--text3);font-weight:500">'+rEmoji(gR)+' 전체 '+gR+'위 · '+rEmoji(tR)+' 팀 '+tR+'위</div></div>'
+      +'<div style="font-size:17px;font-weight:900;font-family:\'DM Mono\',monospace;color:'+chgColor+'">'+chgDisp+'</div>'
+      +'</div>'
+      +'<div class="team-block-body">'
+      +'<div class="sparkline">'+sc.map((s,i)=>'<div class="spark-bar" style="height:'+(s/maxS*100).toFixed(0)+'%;background:rgba('+barRGB+','+(0.3+i*0.3)+')" title="'+['1월','2월','3월'][i]+': '+s+'점"></div>').join('')+'</div>'
+      +'<div style="display:flex;gap:12px;margin-top:8px">'+sc.map((s,i)=>'<div><div style="font-size:10px;color:var(--text3)">'+['1월','2월','3월'][i]+'</div><div style="font-size:14px;font-weight:900;font-family:\'DM Mono\',monospace">'+s+'</div></div>').join('')+'</div>'
+      +'</div></div>';
+  });
+  cardHTML+='</div>';
+
+  document.getElementById('team-result').innerHTML=statsHTML+tableHTML+catHTML+cardHTML;
+}
+
+// ==================== NAV ====================
+function showPage(id){
+  if(isLocked && id!==lockedPage) return;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const tabs={dashboard:0,teacher:1,team:2};
+  const navTab=document.querySelectorAll('.nav-tab')[tabs[id]];
+  if(navTab) navTab.classList.add('active');
+}
+
+// ==================== SHARE ====================
+function copyShareLink(){
+  const url=location.href.split('#')[0]+'#teacher='+encodeURIComponent(currentTeacher);
+  doClipboard(url,'share-btn');
+}
+function copyTeamLink(){
+  const url=location.href.split('#')[0]+'#team='+encodeURIComponent(currentTeamView);
+  if(navigator.clipboard&&location.protocol!=='file:'){
+    navigator.clipboard.writeText(url).then(()=>alert('✅ 링크가 복사되었습니다!\n\n'+url)).catch(()=>prompt('링크를 복사하세요:',url));
+  } else { prompt('링크를 복사하세요:',url); }
+}
+function doClipboard(url,btnId){
+  if(navigator.clipboard&&location.protocol!=='file:'){
+    navigator.clipboard.writeText(url).then(()=>flashBtn(btnId)).catch(()=>prompt('링크를 복사하세요:',url));
+  } else { prompt('링크를 복사하세요:',url); }
+}
+function flashBtn(id){
+  const btn=document.getElementById(id);
+  if(!btn) return;
+  const orig=btn.innerHTML;
+  btn.innerHTML='✅ 복사됨!';
+  btn.style.color='var(--accent3)';
+  btn.style.borderColor='var(--accent3)';
+  setTimeout(()=>{btn.innerHTML=orig;btn.style.color='';btn.style.borderColor='';},2500);
+}
+
+// ==================== HASH / LOCK ====================
+function lockUI(label){
+  const nav=document.getElementById('main-nav');
+  nav.innerHTML='<span class="nav-logo">📊 평가</span>'
+    +'<span style="font-size:13px;font-weight:700;color:var(--text2);padding:6px 14px;background:var(--bg2);border-radius:20px;border:1px solid var(--border)">'+label+'</span>'
+    +'<span style="margin-left:auto;font-size:11px;color:var(--text3);padding-right:8px">🔒 공유된 화면입니다</span>';
+}
+
+function handleHash(){
+  const raw=location.hash.slice(1);
+  if(!raw) return;
+  try {
+    const hash=decodeURIComponent(raw);
+    if(hash.startsWith('teacher=')){
+      const name=hash.replace('teacher=','');
+      if(teachers[name]){
+        isLocked=true; lockedPage='teacher';
+        lockUI(name+' 선생님 평가 결과');
+        // 배너·검색창 숨기기
+        const ban=document.getElementById('teacher-banner');
+        if(ban) ban.style.display='none';
+        const sa=document.getElementById('teacher-search-area');
+        if(sa) sa.style.display='none';
+        showPage('teacher');
+        setTimeout(()=>selectChip(name),160);
+      }
+    } else if(hash.startsWith('team=')){
+      const team=hash.replace('team=','');
+      if(teamData[team]){
+        isLocked=true; lockedPage='team';
+        lockUI(team+' 평가 결과');
+        const ban=document.getElementById('team-banner');
+        if(ban) ban.style.display='none';
+        const tc=document.getElementById('team-controls');
+        if(tc) tc.style.display='none';
+        showPage('team');
+        setTimeout(()=>_renderTeam(team),160);
+      }
+    }
+  } catch(e){}
+}
+
+window.addEventListener('hashchange',handleHash);
+init();
+handleHash();
+</script>
+</body>
+</html>
